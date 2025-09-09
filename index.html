@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bluetooth Scanner</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    #scan-devices { display: block; padding: 12px 20px; font-size: 16px; margin-bottom: 20px; }
+    #device-list { margin-top: 20px; list-style: none; padding: 0; }
+    #device-list li { padding: 8px; border: 1px solid #ccc; margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+
+  <button id="scan-devices">Scan for Devices</button>
+  <ul id="device-list"></ul>
+
+  <script>
+    const scanBtn = document.getElementById('scan-devices');
+    const deviceList = document.getElementById('device-list');
+    const devices = []; // Store scanned devices
+
+    scanBtn.addEventListener('click', async () => {
+      try {
+        // Filter devices by name or optional service
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [
+            { name: 'ESP32' },            // Only devices named ESP32
+            { services: ['battery_service'] } // Or devices with Battery Service
+          ],
+          optionalServices: ['battery_service']
+        });
+
+        await device.gatt.connect();
+        alert(`Paired with ${device.name || 'Unknown Device'}`);
+        addDevice(device);
+      } catch (err) {
+        alert('Failed to connect or cancelled.');
+      }
+    });
+
+    function addDevice(device) {
+      // Avoid duplicates
+      if (devices.some(d => d.id === device.id)) return;
+      devices.push(device);
+
+      // Sort: named devices first, unknown at end
+      devices.sort((a, b) => {
+        const nameA = a.name || '';
+        const nameB = b.name || '';
+        if (!nameA && nameB) return 1;
+        if (nameA && !nameB) return -1;
+        return 0;
+      });
+
+      // Clear and re-render the list
+      deviceList.innerHTML = '';
+      devices.forEach(d => {
+        const li = document.createElement('li');
+        li.textContent = `Name: ${d.name || 'Unknown'} | ID: ${d.id}`;
+        deviceList.appendChild(li);
+      });
+    }
+  </script>
+
+</body>
+</html>
